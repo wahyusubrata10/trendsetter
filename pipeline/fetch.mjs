@@ -43,6 +43,11 @@ export async function fetchText(url, timeoutMs = 15000) {
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return await r.text();
+  } catch (e) {
+    // Sertakan penyebab jaringan (ECONNRESET, ENOTFOUND, timeout, …) supaya log CI bisa didiagnosis.
+    if (/^HTTP \d/.test(e.message)) throw e;
+    const why = e.name === 'AbortError' ? 'timeout' : [e.message, e.cause?.code, e.cause?.message].filter(Boolean).join(' / ');
+    throw new Error(why);
   } finally {
     clearTimeout(t);
   }

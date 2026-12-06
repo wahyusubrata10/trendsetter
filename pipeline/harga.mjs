@@ -4,7 +4,19 @@ import { wibDate } from './hype.mjs';
 
 const API = 'https://api-panelhargav2.badanpangan.go.id/api';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const getJson = async (url) => JSON.parse(await fetchText(url, 20000));
+/** Server Bapanas kadang memutus koneksi → coba sampai 3x dengan jeda bertambah. */
+async function getJson(url) {
+  let last;
+  for (let i = 0; i < 3; i++) {
+    try {
+      return JSON.parse(await fetchText(url, 25000));
+    } catch (e) {
+      last = e;
+      await sleep(1500 * (i + 1));
+    }
+  }
+  throw last;
+}
 
 /** Ambil harga semua provinsi + nasional. Dijalankan paling sering tiap 6 jam (data harian). */
 export async function collectHarga(prev, now, log = () => {}) {
@@ -18,7 +30,7 @@ export async function collectHarga(prev, now, log = () => {}) {
   for (const p of [{ id: '', kode: 'ID', nama: 'Nasional' }, ...provs]) {
     try {
       const url = `${API}/front/harga-pangan-informasi?province_id=${p.id}&city_id=&level_harga_id=3`;
-      const j = await getJson(url).catch(async () => (await sleep(2000), getJson(url)));
+      const j = await getJson(url);
       const rows = {};
       for (const d of j.data ?? []) {
         if (d.today > 0) rows[d.name] = { p: d.today, y: d.yesterday > 0 ? d.yesterday : null, sat: d.satuan };
