@@ -4,6 +4,7 @@ import type { WilayahIndex } from '../lib/wilayah';
 import TrendRow from './TrendRow';
 import HargaTable from './HargaTable';
 import TopicCard from './TopicCard';
+import Umkm from './Umkm';
 
 const KEY = 'ts.dicariScope';
 const readScope = () => {
@@ -20,6 +21,7 @@ export default function Dicari({ idx, onPlace }: { idx: WilayahIndex; onPlace: (
   const [harga, setHarga] = useState<HargaData | null | undefined>(undefined);
   const [nas, setNas] = useState<Nasional | null>(null);
   const [shopOnly, setShopOnly] = useState(false);
+  const [mode, setMode] = useState<'ringkas' | 'umkm'>('ringkas');
 
   useEffect(() => {
     loadTrends().then(setTrends, () => setTrends(null));
@@ -52,6 +54,18 @@ export default function Dicari({ idx, onPlace }: { idx: WilayahIndex; onPlace: (
       <header>
         <h1>Lagi Dicari</h1>
       </header>
+      <div className="seg big">
+        <button className={mode === 'ringkas' ? 'on' : ''} onClick={() => setMode('ringkas')}>
+          Ringkasan wilayah
+        </button>
+        <button className={mode === 'umkm' ? 'on' : ''} onClick={() => setMode('umkm')}>
+          Mode UMKM
+        </button>
+      </div>
+      {mode === 'umkm' ? (
+        <Umkm idx={idx} onPlace={onPlace} />
+      ) : (
+      <>
       <label className="scope">
         <span>Wilayah</span>
         <select value={scope} onChange={(e) => setScope(e.target.value)}>
@@ -118,6 +132,8 @@ export default function Dicari({ idx, onPlace }: { idx: WilayahIndex; onPlace: (
           <TopicCard key={t.id} topic={t} idx={idx} onPlace={onPlace} />
         ))}
       </div>
+      </>
+      )}
     </section>
   );
 }

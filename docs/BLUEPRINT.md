@@ -40,7 +40,7 @@ GitHub Pages
 | 1 | Repo, PWA live di Pages, peta drill-down prov → kab/kota → kec, pencarian wilayah | ✅ 2026-12-06 |
 | 2 | Lapisan B: ingest RSS daerah tiap 30 menit, gazetteer, kategori, skor hype, peta berwarna, tab Trending | ✅ 2026-12-06 |
 | 3 | Lapisan A (Google Trends + harga pangan) + tab Lagi Dicari + ringkasan "kenapa rame" ekstraktif | ✅ 2026-12-06 |
-| V2 | Ikuti wilayah/keyword + push notif, Catatan Lapangan, Mode UMKM | ⏳ |
+| V2 | Ikuti wilayah/keyword + push notif, Catatan Lapangan, Mode UMKM | ✅ 2026-12-06 (push aktif setelah secret diset) |
 | V3 | Riwayat/timeline, ekspor, sumber marketplace bila ada jalur resmi | ⏳ |
 
 ## Prinsip

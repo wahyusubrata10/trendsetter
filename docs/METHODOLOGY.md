@@ -67,5 +67,15 @@ Harga rata-rata provinsi (Bapanas; dari CI memakai PIHPS BI karena Bapanas membl
 - Berita jarang menyebut kecamatan → banyak kecamatan "belum ada sinyal". Itu jujur, bukan bug.
 - Deteksi berbasis aturan bisa keliru (nama orang = nama tempat, dsb.). Setiap topik menampilkan link sumber.
 
+## 8. Ikuti, notifikasi & privasi
+- Daftar Ikuti, kata kunci, dan catatan disimpan di HP (localStorage). Sinkron ke GitHub opsional dengan token fine-grained milik Wahyu (hanya **Issues: read & write** di repo ini), disimpan di HP saja.
+- Pengaturan + langganan push → amplop **RSA-OAEP-256 + AES-GCM** (kunci publik di `src/keys.ts`) → body issue berlabel `ts-sync`. Hanya Action (secret `SYNC_PRIVATE_KEY`) yang bisa membuka; hanya issue milik OWNER yang dibaca; isi divalidasi ketat.
+- Notifikasi (pipeline/notify.mjs): wilayah → topik di dalam wilayah itu dengan ≥3 berita 24 jam dari ≥2 media; kata kunci (kata utuh) → judul topik ≥2 berita atau pencarian Google ≤12 jam. Satu notifikasi per wilayah/keyword per run, maks. 3 per run, batas harian, jam tenang WIB. Yang sudah dikirim diingat 3 hari (state terenkripsi di branch data).
+- Catatan Lapangan → **AES-GCM dengan kunci dari kata sandi** (PBKDF2-SHA256, 210.000 iterasi, salt acak per catatan) → komentar di issue `ts-notes`. Kata sandi tidak pernah dikirim; lupa kata sandi = catatan tidak bisa dibuka.
+- Push: Web Push standar (VAPID). iPhone butuh iOS 16.4+ dan aplikasi di-install ke Layar Utama.
+
+## 9. Mode UMKM
+Untuk satu kata produk: skor provinsi = berita kategori kebutuhan (Barang Dicari/Ekonomi/Kuliner) × 3 + berita lain + pencarian Google yang cocok × 2 + log10(traffic). Ditampilkan sebagai **sinyal**, bukan rekomendasi bisnis.
+
 ## 7. Netralitas
 Tidak ada ringkasan opini. Label topik = judul berita asli; selalu ada link ke sumber.

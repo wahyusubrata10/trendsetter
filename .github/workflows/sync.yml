@@ -1,0 +1,49 @@
+name: Sync pengaturan notifikasi
+
+# Aplikasi memperbarui issue berlabel ts-sync → kirim notifikasi tes dalam ±1 menit.
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: contains(github.event.issue.labels.*.name, 'ts-sync') && github.event.issue.author_association == 'OWNER'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ambil state (branch data)
+        run: |
+          if git fetch --depth=1 origin data:data 2>/dev/null; then git worktree add state data; else mkdir -p state; fi
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Kirim notifikasi tes
+        env:
+          STATE_DIR: state
+          MODE: sync
+          GITHUB_TOKEN: ${{ github.token }}
+          SYNC_PRIVATE_KEY: ${{ secrets.SYNC_PRIVATE_KEY }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+        run: node pipeline/notify-run.mjs
+      - name: Simpan state
+        working-directory: state
+        run: |
+          [ -e .git ] || git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan "sync-${GITHUB_RUN_ID}"
+          git add -A
+          git commit -q -m "sync $(date -u +%FT%TZ)" || exit 0
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:data

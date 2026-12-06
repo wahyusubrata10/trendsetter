@@ -32,6 +32,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff2}'],
+        importScripts: ['push-sw.js'], // handler notifikasi push
         // Peta kab/kec dimuat sesuai kebutuhan, lalu disimpan untuk offline.
         runtimeCaching: [
           {

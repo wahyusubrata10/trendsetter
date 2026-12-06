@@ -1,5 +1,13 @@
 # Changelog
 
+## V2 — 2026-12-06
+- **Ikuti**: wilayah (☆ di panel peta) & kata kunci; tab Ikuti menampilkan status rame, topik teratas, dan kecocokan kata kunci di berita & Google Trends.
+- **Notifikasi push** (Web Push, gratis): Action mengecek tiap run; topik ≥3 berita/≥2 media di wilayah yang diikuti, atau kata kunci muncul di berita/pencarian. Maks. 3 per run, batas harian & jam tenang bisa diatur. Notifikasi tes via issue → workflow `sync.yml` (±1 menit).
+- **Catatan Lapangan**: per wilayah, terenkripsi kata sandi (AES-GCM, PBKDF2 210k) sebelum disimpan sebagai komentar GitHub Issue; tanpa token tetap tersimpan di HP.
+- **Mode UMKM** (tab Lagi Dicari): cek produk → provinsi dengan sinyal permintaan, pencarian Google, harga nasional, berita terkait; bisa langsung diikuti.
+- Privasi di repo public: pengaturan Ikuti + langganan push dienkripsi RSA-OAEP untuk Action; state notifikasi di branch data juga terenkripsi.
+- Pipeline: `search.json` (indeks semua topik 48 jam). Tes: 52.
+
 ## Phase 3 — 2026-12-06
 - Google Trends "sedang tren" nasional + 34 provinsi tiap 30 menit, kategori & label belanja, histori 3 hari.
 - Harga pangan 27 komoditas per provinsi dari Panel Harga Bapanas (tiap 6 jam), perubahan harian/mingguan, daftar "naik tajam".

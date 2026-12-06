@@ -5,7 +5,9 @@ import {
   type CatId, type Nasional, type ProvHype, type Meta, type RegionHype, type Topic, type Trends, type HargaData,
 } from './lib/hype';
 import { useInstallPrompt } from './lib/install';
-import ComingSoon from './components/ComingSoon';
+import Ikuti from './components/Ikuti';
+import { NoteComposer, NoteList } from './components/Notes';
+import { followsStore, notesStore, useStore, toggleRegion } from './lib/store';
 import CategoryBar from './components/CategoryBar';
 import TopicCard from './components/TopicCard';
 import Trending from './components/Trending';
@@ -153,7 +155,7 @@ export default function App() {
         )}
         {route.tab === 'trending' && idx && <Trending idx={idx} onPlace={select} mode="trending" trends={trends} />}
         {route.tab === 'dicari' && idx && <Dicari idx={idx} onPlace={select} />}
-        {route.tab === 'ikuti' && <ComingSoon kind="ikuti" />}
+        {route.tab === 'ikuti' && idx && <Ikuti idx={idx} onPlace={select} />}
       </main>
       <nav className="bottom-nav" aria-label="Navigasi utama">
         {TABS.map((t) => (
@@ -285,6 +287,11 @@ function DetailSheet({
   harga: HargaData | null;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [noting, setNoting] = useState(false);
+  const follows = useStore(followsStore);
+  const allNotes = useStore(notesStore);
+  const regionNotes = kode ? allNotes.filter((n) => n.kode === kode || n.kode.startsWith(kode + '.')) : [];
+  const followed = !!kode && follows.regions.includes(kode);
   const w = kode ? idx.byKode.get(kode) : undefined;
   const kids = idx.children.get(kode) ?? [];
   const kidLabel = !w ? 'provinsi' : w.level === 1 ? 'kabupaten/kota' : 'kecamatan';
@@ -350,6 +357,18 @@ function DetailSheet({
       </button>
 
       <div className="sheet-body">
+        {kode && (
+          <div className="actions">
+            <button className={followed ? 'btn on' : 'btn ghost'} onClick={() => toggleRegion(kode)} aria-pressed={followed}>
+              {followed ? '★ Diikuti' : '☆ Ikuti'}
+            </button>
+            <button className={noting ? 'btn on' : 'btn ghost'} onClick={() => (setNoting(!noting), setExpanded(true))}>
+              📝 Catatan{regionNotes.length ? ` (${regionNotes.length})` : ''}
+            </button>
+          </div>
+        )}
+        {noting && kode && <NoteComposer kode={kode} />}
+        {regionNotes.length > 0 && (noting || expanded) && <NoteList notes={regionNotes} idx={idx} onPlace={onPick} showPlace={regionNotes.some((n) => n.kode !== kode)} />}
         <div className="stats">
           {n24 != null && (
             <div>

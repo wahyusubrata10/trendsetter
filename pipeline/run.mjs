@@ -275,6 +275,12 @@ async function main() {
     topics: [...nat.values()].sort((a, b) => b.heat - a.heat).map(slimTopic),
   });
 
+  // Indeks semua topik 48 jam (kompak) untuk pencarian keyword, Ikuti, Mode UMKM, dan notifikasi.
+  await writeJson(join(OUT, 'search.json'), {
+    updated: now,
+    kolom: ['id', 'label', 'cat', 'locs', 'n24', 'src', 'last', 'url'],
+    topics: topics.map((t) => [t.id, t.label, t.cat, t.locs.join(','), t.n24, t.src, t.last, t.items[0]?.u ?? '']),
+  });
   const located24 = all.filter((it) => it.ts >= now - DAY).length;
   const meta = {
     updated: now,

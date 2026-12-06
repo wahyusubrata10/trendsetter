@@ -108,6 +108,19 @@ export const loadMeta = () => get<Meta | null>('hype/meta.json');
 export const loadNasional = () => get<Nasional | null>('hype/nasional.json');
 export const loadProvHype = (prov: string) => get<ProvHype | null>(`hype/p/${prov}.json`);
 export const loadTrends = () => get<Trends | null>('hype/trends.json');
+
+/** Indeks semua topik 48 jam (kompak). */
+export interface SearchTopic { id: string; label: string; cat: CatId; locs: string[]; n24: number; src: number; last: number; url: string }
+export const loadSearch = () =>
+  get<{ updated: number; topics: [string, string, CatId, string, number, number, number, string][] } | null>('hype/search.json').then((d) =>
+    d ? d.topics.map(([id, label, cat, locs, n24, src, last, url]) => ({ id, label, cat, locs: locs ? locs.split(',') : [], n24, src, last, url }) as SearchTopic) : [],
+  );
+
+/** Cocokkan kata kunci sebagai kata utuh (huruf kecil, tanpa tanda baca). */
+export function matchKeyword(text: string, kw: string): boolean {
+  const n = (s: string) => ' ' + s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  return n(text).includes(n(kw));
+}
 export const loadHarga = () => get<HargaData | null>('hype/harga.json');
 
 export const fmtTraffic = (n: number) => (n >= 1e6 ? `${Math.round(n / 1e6)}jt+` : n >= 1000 ? `${Math.round(n / 1000)}rb+` : `${n}+`);

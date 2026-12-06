@@ -406,3 +406,74 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gstrip small { color: var(--text-2); width: 100%; }
 .gchip { background: var(--surface-2); border-radius: 999px; padding: 4px 10px; font-size: 12.5px; }
 .gchip em { font-style: normal; color: var(--accent); font-weight: 650; margin-left: 2px; }
+
+/* ---------- V2: Ikuti, catatan ---------- */
+.btn {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-weight: 650;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn.ghost { background: var(--surface); color: var(--text); border-color: var(--border); }
+.btn.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.actions { display: flex; gap: 8px; margin: 2px 0 10px; }
+.icon-btn { border: 0; background: none; color: var(--text-2); font-size: 15px; padding: 4px 8px; }
+.composer textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 10px;
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+.composer-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin: 6px 0 10px; }
+.composer-row small { color: var(--text-2); font-size: 12px; }
+.notes { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.notes li { border: 1px solid var(--border); border-left: 3px solid var(--accent-2); border-radius: 10px; padding: 8px 10px; background: var(--surface); }
+.notes p { margin: 0 0 4px; white-space: pre-wrap; }
+.note-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.note-meta small { color: var(--text-2); font-size: 12px; flex: 1; }
+.topic-place.inline { padding: 0; }
+.follow-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.follow-list li { display: flex; align-items: flex-start; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.follow-main { flex: 1; display: flex; flex-direction: column; gap: 2px; border: 0; background: none; padding: 10px 12px; text-align: left; min-width: 0; }
+.follow-main small { color: var(--text-2); font-size: 12.5px; }
+.follow-topic { font-size: 13.5px; }
+.kw-form { display: flex; gap: 8px; margin: 6px 0 10px; }
+.kw-form input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 0 12px;
+  font-size: 16px;
+}
+.kw-block { border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.kw-head { display: flex; justify-content: space-between; align-items: center; }
+.kw-hit { font-size: 13.5px; }
+.kw-hit em { font-style: normal; color: var(--accent); font-weight: 650; }
+.kw-hit small { color: var(--text-2); }
+.kw-hit.as-btn { border: 0; background: none; padding: 0; text-align: left; }
+.settings .step { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: var(--surface); }
+.settings .step p { margin: 6px 0; font-size: 13.5px; }
+.link-btn.inline { padding: 0; }
+.quiet { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--text-2); }
+.quiet select { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); padding: 4px; }
+.seg.big { display: flex; margin: 4px 0 10px; }
+.seg.big button { flex: 1; padding: 8px 10px; font-size: 14px; }
+.umkm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; }
+.umkm-head b { font-size: 17px; }
+.kw-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gchip.as-btn { border: 0; cursor: pointer; }
+.examples { gap: 6px; }
