@@ -104,7 +104,7 @@ export default function Dicari({ idx, onPlace }: { idx: WilayahIndex; onPlace: (
       {harga && hrows.length > 0 && <HargaTable rows={hrows} hasWeek={!!harga.weekRef} />}
       {harga && (
         <p className="source">
-          Panel Harga Badan Pangan Nasional, harga konsumen rata-rata {scope ? 'provinsi' : 'nasional'} per {harga.date}.
+          {harga.source ?? 'Panel Harga Badan Pangan Nasional'}, rata-rata {scope ? 'provinsi' : 'nasional'}, data tanggal {harga.date}.
           {!harga.weekRef && ' Perubahan 7 hari muncul setelah seminggu data terkumpul.'}
         </p>
       )}

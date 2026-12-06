@@ -38,3 +38,11 @@ describe('harga pangan', () => {
     expect(out.naik['32']).toEqual(['Cabai Rawit Merah']);
   });
 });
+
+import { pihpsDate } from '../pipeline/harga.mjs';
+describe('PIHPS', () => {
+  it('tanggal "04 Des 26" → ISO', () => {
+    expect(pihpsDate('04 Des 26')).toBe('2026-12-04');
+    expect(pihpsDate('1 Mei 27')).toBe('2027-05-01');
+  });
+});

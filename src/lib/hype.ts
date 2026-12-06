@@ -64,6 +64,7 @@ export interface HargaData {
   date: string;
   weekRef: string | null;
   updated: number;
+  source?: string | null;
   nasional: Harga[];
   prov: Record<string, Harga[]>;
   naik: Record<string, string[]>;

@@ -170,10 +170,13 @@ async function main() {
       stats.trendsOk = r.ok;
       stats.trendsFail = r.fail;
     });
-    const fetchHarga = collectHarga(await readJson(join(STATE, 'harga.json'), {}), now, console.log)
+    const provNames = new Map(
+      wil.filter((r) => !r[0].includes('.')).map(([kode, nama]) => [nama.toLowerCase().replace(/[^a-z]+/g, ' ').replace(/^daerah khusus ibukota |^dki /, '').replace(/^di |^daerah istimewa /, '').trim(), kode]),
+    );
+    const fetchHarga = collectHarga(await readJson(join(STATE, 'harga.json'), {}), now, console.log, provNames)
       .then((r) => {
         hargaState = r.state;
-        stats.harga = r.skipped ? 'skip (<6 jam)' : `${r.ok}/${r.total}`;
+        stats.harga = r.skipped ? 'skip (<6 jam)' : `${r.via ?? 'bapanas'} ${r.ok}/${r.total}`;
       })
       .catch((e) => {
         stats.harga = 'gagal: ' + (e.message ?? e);

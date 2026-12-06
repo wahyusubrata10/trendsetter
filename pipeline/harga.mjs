@@ -18,11 +18,27 @@ async function getJson(url) {
   throw last;
 }
 
-/** Ambil harga semua provinsi + nasional. Dijalankan paling sering tiap 6 jam (data harian). */
-export async function collectHarga(prev, now, log = () => {}) {
+/**
+ * Ambil harga semua provinsi + nasional (paling sering tiap 6 jam; data harian).
+ * Sumber utama Bapanas; kalau tidak terjangkau (server GitHub di luar negeri kena blokir) → PIHPS Bank Indonesia.
+ * @param provNames Map nama provinsi ternormalisasi → kode Kepmendagri (untuk PIHPS)
+ */
+export async function collectHarga(prev, now, log = () => {}, provNames = new Map()) {
   const state = { history: {}, ...(prev ?? {}) };
   if (state.lastFetch && now - state.lastFetch < 6 * 3600_000) return { state, skipped: true };
 
+  if (!(state.bapanasBlockedUntil > now)) {
+    try {
+      return await collectBapanas(state, now, log);
+    } catch (e) {
+      log(`Bapanas tidak terjangkau (${e.message ?? e}) → pakai PIHPS BI`);
+      state.bapanasBlockedUntil = now + 24 * 3600_000;
+    }
+  }
+  return collectPihps(state, now, log, provNames);
+}
+
+async function collectBapanas(state, now, log) {
   const provs = (await getJson(`${API}/provinces?search=`)).data.map((p) => ({ id: p.id, kode: String(p.national_id).trim(), nama: p.nama }));
   const today = wibDate(now);
   const snap = {};
@@ -47,11 +63,68 @@ export async function collectHarga(prev, now, log = () => {}) {
   if (ok) {
     state.history[today] = snap;
     state.lastFetch = now;
+    state.source = 'Panel Harga Badan Pangan Nasional (harga konsumen)';
   }
-  // simpan 35 hari
+  prune(state);
+  return { state, ok, total: provs.length + 1 };
+}
+
+function prune(state) {
   const keep = new Set(Object.keys(state.history).sort().slice(-35));
   for (const d of Object.keys(state.history)) if (!keep.has(d)) delete state.history[d];
-  return { state, ok, total: provs.length + 1 };
+}
+
+// ---------- PIHPS Bank Indonesia (pasar tradisional) ----------
+const PIHPS = 'https://www.bi.go.id/hargapangan/WebSite/Home';
+const PIHPS_COMMODITIES = { 1: 'Beras', 2: 'Daging Ayam', 3: 'Daging Sapi', 4: 'Telur Ayam', 5: 'Bawang Merah', 6: 'Bawang Putih', 7: 'Cabai Merah', 8: 'Cabai Rawit', 9: 'Minyak Goreng', 10: 'Gula Pasir' };
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const ID_MONTHS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, Mei: 5, Jun: 6, Jul: 7, Agu: 8, Agt: 8, Sep: 9, Okt: 10, Nov: 11, Des: 12 };
+// Provinsi pemekaran Papua belum ada di PIHPS → ikut induknya.
+const PAPUA_CHILD = { '91': ['93', '94', '95'], '92': ['96'] };
+const normName = (s) => String(s).toLowerCase().replace(/[^a-z]+/g, ' ').replace(/^daerah khusus ibukota |^dki /, '').replace(/^di |^daerah istimewa /, '').trim();
+
+/** "04 Des 26" → "2026-12-04" */
+export function pihpsDate(s) {
+  const m = String(s).match(/(\d{1,2})\s+([A-Za-z]{3})\s+(\d{2})/);
+  if (!m || !ID_MONTHS[m[2]]) return null;
+  return `20${m[3]}-${String(ID_MONTHS[m[2]]).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+
+async function collectPihps(state, now, log, provNames) {
+  const d = new Date(now + 7 * 3600_000);
+  const tanggal = `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+  const snap = {};
+  let dataDay = null;
+  let ok = 0;
+  for (const [id, name] of Object.entries(PIHPS_COMMODITIES)) {
+    try {
+      const url = `${PIHPS}/GetGridData1?tanggal=${encodeURIComponent(tanggal)}&commodity=${id}&priceType=1&isPasokan=1&jenis=1&periode=1&provId=0`;
+      const rows = (await getJson(url)).data ?? [];
+      for (const r of rows) {
+        if (!(r.Nilai > 0)) continue;
+        dataDay ??= pihpsDate(r.Tanggal);
+        const kode = provNames.get(normName(r.Provinsi));
+        if (!kode) continue;
+        const y = r.Percentage != null ? Math.round(r.Nilai / (1 + r.Percentage / 100)) : null;
+        for (const k of [kode, ...(PAPUA_CHILD[kode] ?? [])]) (snap[k] ??= {})[name] = { p: r.Nilai, y, sat: 'Rp./Kg' };
+        if (r.SemuaProvinsi > 0) {
+          const ny = r.SemuaPercentage != null ? Math.round(r.SemuaProvinsi / (1 + r.SemuaPercentage / 100)) : null;
+          (snap.ID ??= {})[name] = { p: r.SemuaProvinsi, y: ny, sat: 'Rp./Kg' };
+        }
+      }
+      if (rows.length) ok++;
+    } catch (e) {
+      log(`PIHPS ${name} gagal: ${e.message ?? e}`);
+    }
+    await sleep(400);
+  }
+  if (ok) {
+    state.history[dataDay ?? wibDate(now)] = snap;
+    state.lastFetch = now;
+    state.source = 'PIHPS Bank Indonesia (pasar tradisional)';
+  }
+  prune(state);
+  return { state, ok, total: Object.keys(PIHPS_COMMODITIES).length, via: 'pihps' };
 }
 
 const pct = (a, b) => (a && b ? Math.round(((a - b) / b) * 1000) / 10 : null);
@@ -74,7 +147,7 @@ export function hargaOutput(state) {
   for (const [kode, list] of Object.entries(regions)) {
     naik[kode] = list.filter((x) => (x.d ?? 0) >= 3 || (x.w ?? 0) >= 8).slice(0, 6).map((x) => x.n);
   }
-  return { date: last, weekRef: weekAgo ?? null, updated: state.lastFetch, nasional: regions.ID ?? [], prov: Object.fromEntries(Object.entries(regions).filter(([k]) => k !== 'ID')), naik };
+  return { date: last, weekRef: weekAgo ?? null, updated: state.lastFetch, source: state.source ?? null, nasional: regions.ID ?? [], prov: Object.fromEntries(Object.entries(regions).filter(([k]) => k !== 'ID')), naik };
 }
 
 function shiftDay(day, n) {
