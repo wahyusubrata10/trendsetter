@@ -114,7 +114,15 @@ async function main() {
     const fetchFeeds = pool(FEEDS, 8, async (feed) => {
       const h = (state.health[feed.id] ??= { ok: 0, fail: 0 });
       try {
-        const items = parseFeed(await fetchText(feed.url));
+        let xml;
+        try {
+          xml = await fetchText(feed.url);
+        } catch {
+          // Beberapa portal (mis. detik) kadang menolak koneksi paralel → coba sekali lagi setelah jeda.
+          await sleep(2500 + Math.random() * 2500);
+          xml = await fetchText(feed.url, 20000);
+        }
+        const items = parseFeed(xml);
         ingest(feed, items);
         h.ok++;
         h.lastOk = now;
