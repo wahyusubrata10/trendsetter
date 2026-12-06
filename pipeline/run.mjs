@@ -111,7 +111,7 @@ async function main() {
 
   if (!NO_FETCH) {
     // Feed RSS daerah (paralel)
-    const fetchFeeds = pool(FEEDS, 8, async (feed) => {
+    const fetchOne = async (feed) => {
       const h = (state.health[feed.id] ??= { ok: 0, fail: 0 });
       try {
         let xml;
@@ -134,7 +134,16 @@ async function main() {
         h.lastError = `${new Date(now).toISOString()} ${e.message ?? e}`;
         stats.feedsFail.push(feed.id);
       }
-    });
+    };
+    // detik.com menolak koneksi paralel dari satu IP → ambil berurutan dengan jeda; portal lain paralel.
+    const isDetik = (f) => f.url.includes('detik.com');
+    const fetchFeeds = Promise.all([
+      pool(FEEDS.filter((f) => !isDetik(f)), 8, fetchOne),
+      pool(FEEDS.filter(isDetik), 1, async (f) => {
+        await fetchOne(f);
+        await sleep(1500);
+      }),
+    ]);
     // Google News per kab/kota (berurutan, pelan-pelan, bergiliran)
     const fetchGn = (async () => {
       for (let i = 0; i < GN_PER_RUN; i++) {
