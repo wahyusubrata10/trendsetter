@@ -10,7 +10,13 @@ const ROOT = join(import.meta.dirname, '..');
 const STATE = process.env.STATE_DIR ?? join(ROOT, 'state');
 const OUT = join(ROOT, 'public', 'data', 'hype');
 const MODE = process.env.MODE ?? 'run';
-const { SYNC_PRIVATE_KEY: pem, VAPID_PUBLIC_KEY: vpub, VAPID_PRIVATE_KEY: vpriv, GITHUB_TOKEN: token, GITHUB_REPOSITORY: repo } = process.env;
+// Secret bisa terbawa spasi/baris baru saat diset dari terminal → dirapikan.
+const env = (k) => (process.env[k] ?? '').trim() || undefined;
+const pem = env('SYNC_PRIVATE_KEY');
+const vpub = env('VAPID_PUBLIC_KEY');
+const vpriv = env('VAPID_PRIVATE_KEY');
+const token = env('GITHUB_TOKEN');
+const repo = env('GITHUB_REPOSITORY');
 
 async function main() {
   if (!pem || !vpub || !vpriv) {
