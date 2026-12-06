@@ -59,7 +59,7 @@ Kategori = aturan kategori berita atas kueri + judul berita terkait. Label **bel
 (harga, beli, promo, hp, motor, emas, tiket, gas, beras, …) atau berita terkaitnya membahas harga/jual-beli.
 
 ## 5d. Harga pangan
-Harga konsumen rata-rata provinsi (Bapanas), perubahan vs kemarin dan vs ±7 hari lalu (bila histori ada).
+Harga rata-rata provinsi (Bapanas; dari CI memakai PIHPS BI karena Bapanas memblokir server luar negeri), perubahan vs kemarin dan vs ±7 hari lalu (bila histori ada).
 **Naik tajam** = naik ≥ 3% dari kemarin atau ≥ 8% dalam 7 hari.
 
 ## 6. Batas yang disadari

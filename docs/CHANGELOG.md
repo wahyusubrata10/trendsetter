@@ -6,7 +6,8 @@
 - Ringkasan "kenapa rame" ekstraktif (lead berita, tanpa AI berbayar) di setiap topik; GitHub Models ternyata sudah dihentikan (30 Juli 2026).
 - Tab Lagi Dicari baru: pilih wilayah → Dicari di Google (semua / barang & belanja), tabel harga pangan, berita langka/diburu.
 - Panel peta: pencarian Google & harga naik tingkat provinsi; tab Trending: strip pencarian Google nasional.
-- Pipeline: retry harga, pencarian bola masuk kategori Olahraga. Tes: 45.
+- Bapanas tidak terjangkau dari GitHub Actions → cadangan otomatis PIHPS Bank Indonesia (10 komoditas, semua provinsi).
+- Pipeline: retry harga, log penyebab error jaringan, pencarian bola masuk kategori Olahraga. Tes: 46.
 
 ## Phase 2 — 2026-12-06
 - Pipeline berita (`pipeline/`): 87 feed RSS daerah/nasional + Google News bergiliran per kab/kota, tiap 30 menit lewat GitHub Actions.

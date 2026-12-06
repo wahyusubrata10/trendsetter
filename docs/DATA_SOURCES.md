@@ -47,6 +47,10 @@ Output publik: `/data/hype/meta.json`, `/data/hype/nasional.json`, `/data/hype/p
 | Pencarian yang sedang tren | Google Trends RSS `trends.google.com/trending/rss?geo=ID` dan `geo=ID-JB` dst. | tiap run (30 menit) | 34 provinsi lama. Papua Selatan/Tengah/Pegunungan ikut `ID-PA`, Papua Barat Daya ikut `ID-PB`. Disimpan 3 hari. |
 | Harga pangan konsumen per provinsi | Panel Harga Badan Pangan Nasional (`api-panelhargav2.badanpangan.go.id/api/front/harga-pangan-informasi`) | maks. tiap 6 jam | 27 komoditas, harga hari ini & kemarin. Data kab/kota sering kosong → dipakai level provinsi. Histori 35 hari untuk perubahan 7 hari. |
 
+| Harga pangan pasar tradisional (cadangan) | PIHPS Bank Indonesia (`bi.go.id/hargapangan/WebSite/Home/GetGridData1`) | maks. tiap 6 jam | 10 komoditas, semua provinsi dalam 1 request per komoditas; data tertinggal 1–2 hari. |
+
+**Catatan:** API Bapanas tidak bisa dijangkau dari server GitHub Actions (connect timeout — kemungkinan blokir IP luar negeri), padahal dari Indonesia jalan. Pipeline mencoba Bapanas dulu; kalau gagal, ditandai diblokir 24 jam dan otomatis pakai PIHPS BI. Sumber yang dipakai tertulis di `harga.json` (`source`) dan ditampilkan di aplikasi.
+
 Output publik: `/data/hype/trends.json`, `/data/hype/harga.json`.
 
 ## Ringkasan "kenapa rame"
