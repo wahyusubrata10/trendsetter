@@ -1,5 +1,10 @@
 # Changelog
 
+## V2.1 — 2026-12-06
+- Jadwal cron GitHub Actions tidak terpicu sama sekali (masalah umum GitHub 2026). Pengganti: **aplikasi memicu update** (`workflow_dispatch`) saat dibuka dan data > 35 menit, memakai token pengguna (izin tambahan **Actions: Read and write**). Tidak dobel bila run sedang berjalan; jeda minimal 25 menit; halaman memuat ulang otomatis saat data baru siap.
+- Tombol "Perbarui sekarang" di tab Ikuti, status "Memperbarui…" di panel peta. Jadwal cron tetap dipasang (jalan lagi kalau GitHub pulih).
+- Konsekuensi: tanpa aplikasi dibuka, data tidak diperbarui dan notifikasi push hanya terkirim saat ada update.
+
 ## V2 — 2026-12-06
 - **Ikuti**: wilayah (☆ di panel peta) & kata kunci; tab Ikuti menampilkan status rame, topik teratas, dan kecocokan kata kunci di berita & Google Trends.
 - **Notifikasi push** (Web Push, gratis): Action mengecek tiap run; topik ≥3 berita/≥2 media di wilayah yang diikuti, atau kata kunci muncul di berita/pencarian. Maks. 3 per run, batas harian & jam tenang bisa diatur. Notifikasi tes via issue → workflow `sync.yml` (±1 menit).

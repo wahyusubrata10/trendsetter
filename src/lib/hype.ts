@@ -104,6 +104,9 @@ function get<T>(path: string): Promise<T> {
   return p as Promise<T>;
 }
 
+/** Kosongkan cache data hype (dipakai setelah update baru selesai). */
+export const clearHypeCache = () => cache.clear();
+
 export const loadMeta = () => get<Meta | null>('hype/meta.json');
 export const loadNasional = () => get<Nasional | null>('hype/nasional.json');
 export const loadProvHype = (prov: string) => get<ProvHype | null>(`hype/p/${prov}.json`);

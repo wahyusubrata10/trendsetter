@@ -74,6 +74,9 @@ Harga rata-rata provinsi (Bapanas; dari CI memakai PIHPS BI karena Bapanas membl
 - Catatan Lapangan → **AES-GCM dengan kunci dari kata sandi** (PBKDF2-SHA256, 210.000 iterasi, salt acak per catatan) → komentar di issue `ts-notes`. Kata sandi tidak pernah dikirim; lupa kata sandi = catatan tidak bisa dibuka.
 - Push: Web Push standar (VAPID). iPhone butuh iOS 16.4+ dan aplikasi di-install ke Layar Utama.
 
+## 8b. Jadwal update
+Cron GitHub Actions (`7,37 * * * *`) tidak terpicu di repo ini (banyak laporan serupa sepanjang 2026). Update dipicu dari aplikasi: data > 35 menit + token punya izin Actions → `POST /actions/workflows/update.yml/dispatches`. Tidak memicu jika ada run `queued`/`in_progress` atau pemicuan terakhir < 25 menit. Aplikasi memeriksa `meta.json` tiap 30 detik (maks. 8 menit) lalu memuat ulang data.
+
 ## 9. Mode UMKM
 Untuk satu kata produk: skor provinsi = berita kategori kebutuhan (Barang Dicari/Ekonomi/Kuliner) × 3 + berita lain + pencarian Google yang cocok × 2 + log10(traffic). Ditampilkan sebagai **sinyal**, bukan rekomendasi bisnis.
 

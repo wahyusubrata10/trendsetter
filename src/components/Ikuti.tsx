@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  loadNasional, loadProvHype, loadSearch, loadTrends, matchKeyword, regionOf, timeAgo, fmtTraffic, CAT,
+  loadNasional, loadProvHype, loadSearch, loadTrends, loadMeta, clearHypeCache, matchKeyword, regionOf, timeAgo, fmtTraffic, CAT,
   type Nasional, type ProvHype, type SearchTopic, type Trends,
 } from '../lib/hype';
 import { provOf, type WilayahIndex } from '../lib/wilayah';
@@ -10,6 +10,7 @@ import {
   pushSupported, isIos, isStandalone, scheduleSettingsSync, REPO,
 } from '../lib/github';
 import { NoteList, placeName } from './Notes';
+import { refreshStore, ensureFresh } from '../lib/refresh';
 
 export default function Ikuti({ idx, onPlace }: { idx: WilayahIndex; onPlace: (k: string) => void }) {
   const follows = useStore(followsStore);
@@ -134,6 +135,7 @@ export default function Ikuti({ idx, onPlace }: { idx: WilayahIndex; onPlace: (k
 
 function SyncSettings() {
   const sync = useStore(syncStore);
+  const refresh = useStore(refreshStore);
   const prefs = useStore(prefsStore);
   const [token, setToken] = useState('');
   const [pass, setPass] = useState('');
@@ -204,17 +206,43 @@ function SyncSettings() {
       <div className="step">
         <b>1. Hubungkan GitHub</b>
         {sync.token ? (
+          <>
           <p>
             ✅ Terhubung sebagai <b>{sync.login}</b>.{' '}
             <button className="link-btn inline" onClick={disconnect}>
               Putuskan
             </button>
           </p>
+          <p>
+            {refresh.state === 'no-permission' ? (
+              <>⚠️ {refresh.msg} Edit token di GitHub → tambah <b>Actions: Read and write</b>.</>
+            ) : refresh.state === 'running' ? (
+              <>🔄 Sedang memperbarui data di GitHub (±2–3 menit)…</>
+            ) : (
+              <>🔄 Update otomatis aktif: data diperbarui saat aplikasi dibuka & data &gt; 35 menit.</>
+            )}{' '}
+            {refresh.state !== 'running' && (
+              <button
+                className="link-btn inline"
+                disabled={!!busy}
+                onClick={() =>
+                  run('refresh', async () => {
+                    const m = await loadMeta();
+                    const r = await ensureFresh(m?.updated ?? 0, () => (clearHypeCache(), location.reload()), true);
+                    return r === 'dispatched' ? 'Update dipicu. Data baru masuk ±2–3 menit, halaman akan dimuat ulang otomatis.' : r === 'running' ? 'Update sedang berjalan, tunggu sebentar.' : refreshStore.get().msg ?? r;
+                  })
+                }
+              >
+                Perbarui sekarang
+              </button>
+            )}
+          </p>
+          </>
         ) : (
           <>
             <p className="muted-text">
               Buat token di GitHub → Settings → Developer settings → <b>Fine-grained tokens</b> → Generate new token. Repository access: <b>Only select repositories → {REPO.split('/')[1]}</b>.
-              Permissions → Repository → <b>Issues: Read and write</b>. Salin tokennya ke sini. Token hanya disimpan di HP ini.
+              Permissions → Repository → <b>Issues: Read and write</b> dan <b>Actions: Read and write</b> (untuk update otomatis). Salin tokennya ke sini. Token hanya disimpan di HP ini.
             </p>
             <div className="kw-form">
               <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" autoComplete="off" />

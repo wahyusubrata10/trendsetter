@@ -8,6 +8,8 @@ import { useInstallPrompt } from './lib/install';
 import Ikuti from './components/Ikuti';
 import { NoteComposer, NoteList } from './components/Notes';
 import { followsStore, notesStore, useStore, toggleRegion } from './lib/store';
+import { refreshStore, ensureFresh } from './lib/refresh';
+import { clearHypeCache } from './lib/hype';
 import CategoryBar from './components/CategoryBar';
 import TopicCard from './components/TopicCard';
 import Trending from './components/Trending';
@@ -57,7 +59,8 @@ function useRefreshTick() {
     document.addEventListener('visibilitychange', on);
     return () => document.removeEventListener('visibilitychange', on);
   }, []);
-  return tick;
+  const bump = useCallback(() => setTick((t) => t + 1), []);
+  return [tick, bump] as const;
 }
 
 export default function App() {
@@ -71,7 +74,7 @@ export default function App() {
   const [trends, setTrends] = useState<Trends | null>(null);
   const [harga, setHarga] = useState<HargaData | null>(null);
   const dark = useDarkMode();
-  const tick = useRefreshTick();
+  const [tick, bump] = useRefreshTick();
 
   useEffect(() => {
     loadIndex().then(setIdx, (e) => setLoadErr(String(e)));
@@ -85,6 +88,10 @@ export default function App() {
     loadTrends().then(setTrends, () => setTrends(null));
     loadHarga().then(setHarga, () => setHarga(null));
   }, [tick]);
+  // Data basi (>35 menit) → minta GitHub memperbarui (cron GitHub tidak bisa diandalkan).
+  useEffect(() => {
+    if (meta) void ensureFresh(meta.updated, () => (clearHypeCache(), bump()));
+  }, [meta, bump]);
 
   const go = useCallback((tab: Tab, kode = '') => {
     const h = tab === 'peta' ? `#/peta${kode ? '/' + kode : ''}` : `#/${tab}`;
@@ -298,6 +305,7 @@ function DetailSheet({
   const parent = w && w.level > 1 ? idx.byKode.get(parentOf(w.kode)) : undefined;
   const region = regionOf(kode, nas, ph);
   const cls = kode ? heat.get(kode) ?? 0 : 0;
+  const refreshing = useStore(refreshStore).state === 'running';
 
   // Topik untuk wilayah ini (Indonesia = topik nasional).
   const topics: Topic[] = useMemo(() => {
@@ -333,7 +341,13 @@ function DetailSheet({
   const lonjakan = region && meta && !meta.calibrating && region.e > 0 ? region.n / region.e : null;
 
   const pill = !kode ? (
-    meta ? <span className="pill muted">Update {fmtTime(meta.updated)}</span> : <span className="pill muted">Memuat data…</span>
+    refreshing ? (
+      <span className="pill muted pulse">Memperbarui…</span>
+    ) : meta ? (
+      <span className="pill muted">Update {fmtTime(meta.updated)}</span>
+    ) : (
+      <span className="pill muted">Memuat data…</span>
+    )
   ) : cls > 0 ? (
     <span className="pill heat" style={{ background: HEAT_COLORS[cls], color: cls >= 4 ? '#fff' : '#3a2200' }}>
       {HEAT_LABEL[cls]}

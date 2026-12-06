@@ -477,3 +477,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .kw-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .gchip.as-btn { border: 0; cursor: pointer; }
 .examples { gap: 6px; }
+
+.pill.pulse { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .pill.pulse { animation: none; } }
