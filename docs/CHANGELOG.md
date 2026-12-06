@@ -1,5 +1,13 @@
 # Changelog
 
+## Phase 3 — 2026-12-06
+- Google Trends "sedang tren" nasional + 34 provinsi tiap 30 menit, kategori & label belanja, histori 3 hari.
+- Harga pangan 27 komoditas per provinsi dari Panel Harga Bapanas (tiap 6 jam), perubahan harian/mingguan, daftar "naik tajam".
+- Ringkasan "kenapa rame" ekstraktif (lead berita, tanpa AI berbayar) di setiap topik; GitHub Models ternyata sudah dihentikan (30 Juli 2026).
+- Tab Lagi Dicari baru: pilih wilayah → Dicari di Google (semua / barang & belanja), tabel harga pangan, berita langka/diburu.
+- Panel peta: pencarian Google & harga naik tingkat provinsi; tab Trending: strip pencarian Google nasional.
+- Pipeline: retry harga, pencarian bola masuk kategori Olahraga. Tes: 45.
+
 ## Phase 2 — 2026-12-06
 - Pipeline berita (`pipeline/`): 87 feed RSS daerah/nasional + Google News bergiliran per kab/kota, tiap 30 menit lewat GitHub Actions.
 - Deteksi lokasi sampai kecamatan (kamus Kepmendagri 2025 + aturan penanda, nama ganda, nama rawan, prior feed).

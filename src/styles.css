@@ -359,3 +359,50 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .muted-text { color: var(--text-2); }
 .map-error.static { position: static; transform: none; margin: 12px 0; }
 .page .topic-list { margin-top: 10px; }
+
+/* ---------- Phase 3: ringkasan, trends, harga ---------- */
+.sum { font-size: 13.5px; color: var(--text-2); line-height: 1.45; margin-top: 2px; }
+.sum.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.page h2 { font-size: 18px; margin: 26px 0 8px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.page h2 small { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.scope { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.scope span { color: var(--text-2); font-size: 13px; }
+.scope select {
+  flex: 1;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 10px;
+  font-size: 15px;
+}
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+.seg button { border: 0; background: var(--surface); padding: 6px 12px; font-size: 13px; }
+.seg button.on { background: var(--text); color: var(--bg); font-weight: 600; }
+.trend-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.trend { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.trend-main { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 9px 12px; text-align: left; }
+.trend-main:disabled { cursor: default; color: inherit; }
+.trend-q { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.trend-q strong { font-weight: 600; overflow-wrap: anywhere; }
+.trend-q small { color: var(--text-2); font-size: 12px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.traffic { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); font-size: 13px; white-space: nowrap; }
+.badge { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 600; margin-left: 4px; }
+.trend .topic-items { padding: 0 12px 10px 12px; }
+.trend-list.compact .trend-main { padding: 7px 10px; }
+.harga { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.harga th { text-align: left; color: var(--text-2); font-weight: 500; font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.harga td { padding: 7px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.harga .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.harga th:nth-child(n + 2) { text-align: right; }
+.harga td small { display: block; color: var(--text-2); font-size: 11px; }
+.delta { font-variant-numeric: tabular-nums; font-size: 12.5px; white-space: nowrap; }
+.delta.up { color: #d63031; }
+.delta.up.hot { font-weight: 700; }
+.delta.down { color: #00a37a; }
+.delta.flat, .delta.none { color: var(--text-2); }
+.gstrip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 2px; }
+.gstrip small { color: var(--text-2); width: 100%; }
+.gchip { background: var(--surface-2); border-radius: 999px; padding: 4px 10px; font-size: 12.5px; }
+.gchip em { font-style: normal; color: var(--accent); font-weight: 650; margin-left: 2px; }

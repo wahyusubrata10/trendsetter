@@ -40,13 +40,19 @@ User-Agent generik `TrendsetterBot`; hanya judul, ringkasan pendek, dan link yan
 Histori: branch `data` (satu commit yang ditimpa tiap run, 15 hari terakhir).
 Output publik: `/data/hype/meta.json`, `/data/hype/nasional.json`, `/data/hype/p/{prov}.json`.
 
-## Rencana (perlu diverifikasi saat fase berjalan)
+## Aktif (Phase 3) — pencarian & harga
 
-| Data | Sumber | Fase | Risiko |
+| Data | Sumber | Frekuensi | Catatan |
 |---|---|---|---|
-| Tren pencarian | Google Trends Trending RSS (`geo=ID`) | 3 | Tidak resmi untuk tingkat provinsi; bisa kena rate limit dari IP Actions |
-| Harga pangan per kota | Panel harga pangan (PIHPS BI / Bapanas) | 3 | Format situs bisa berubah |
-| Ringkasan AI | GitHub Models (kuota gratis) | 3 | Kuota harian terbatas → hanya topik teratas |
+| Pencarian yang sedang tren | Google Trends RSS `trends.google.com/trending/rss?geo=ID` dan `geo=ID-JB` dst. | tiap run (30 menit) | 34 provinsi lama. Papua Selatan/Tengah/Pegunungan ikut `ID-PA`, Papua Barat Daya ikut `ID-PB`. Disimpan 3 hari. |
+| Harga pangan konsumen per provinsi | Panel Harga Badan Pangan Nasional (`api-panelhargav2.badanpangan.go.id/api/front/harga-pangan-informasi`) | maks. tiap 6 jam | 27 komoditas, harga hari ini & kemarin. Data kab/kota sering kosong → dipakai level provinsi. Histori 35 hari untuk perubahan 7 hari. |
+
+Output publik: `/data/hype/trends.json`, `/data/hype/harga.json`.
+
+## Ringkasan "kenapa rame"
+- **GitHub Models sudah dihentikan GitHub per 30 Juli 2026** (playground, katalog, dan API inferensi tidak tersedia), jadi rencana AI gratis via GitHub batal.
+- Pengganti (Rp0, tanpa akun tambahan): ringkasan **ekstraktif** = 1–2 kalimat lead dari berita paling representatif di topik, kop media dibuang, sumber disebut. Tidak mengarang, netral.
+- Opsi ke depan: ringkasan AI dengan API key gratis milik sendiri (mis. Gemini free tier) sebagai secret repo — butuh Wahyu membuat key sendiri.
 
 ## Batas yang disadari
 - Batas kecamatan kota kecil kasar karena sumbernya. Upgrade bila tersedia data resolusi tinggi dengan lisensi terbuka.

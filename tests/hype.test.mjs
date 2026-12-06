@@ -56,3 +56,22 @@ describe('skor wilayah', () => {
     expect(regions.get('11.01').e).toBe(0);
   });
 });
+
+import { cleanLead, twoSentences, leadOf } from '../pipeline/hype.mjs';
+describe('ringkasan ekstraktif', () => {
+  it('buang kop media', () => {
+    expect(cleanLead('TRIBUNJABAR.ID, BANDUNG - Seorang sopir dikeroyok.')).toBe('Seorang sopir dikeroyok.');
+    expect(cleanLead('Jakarta (ANTARA) - Polri memeriksa 10 anggota.')).toBe('Polri memeriksa 10 anggota.');
+  });
+  it('dua kalimat, jam & angka desimal tidak memotong', () => {
+    expect(twoSentences('Laga dimulai pukul 16.30 WITA di Stadion. Tiket ludes. Kalimat ketiga.')).toBe('Laga dimulai pukul 16.30 WITA di Stadion. Tiket ludes.');
+    expect(twoSentences('Berdasarkan keterangan saksi')).toBe('Berdasarkan keterangan saksi…');
+  });
+  it('lead kutipan dihindari bila ada lead lain', () => {
+    const r = leadOf([
+      { d: '"Saya atas nama Bapak Presiden menyampaikan terima kasih kepada semua pihak yang membantu…', s: 'A', t: 'x' },
+      { d: 'Pemkab Aceh Tengah mengoperasikan dua ekskavator hibah Presiden untuk membuka akses jalan yang tertimbun longsor.', s: 'B', t: 'y' },
+    ]);
+    expect(r.src).toBe('B');
+  });
+});

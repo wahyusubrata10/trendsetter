@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { loadIndex, lineage, parentOf, provOf, levelOf, levelLabel, search, fmtNum, type Wilayah, type WilayahIndex } from './lib/wilayah';
 import {
-  loadNasional, loadProvHype, loadMeta, regionOf, valueOf, heatClasses, fmtTime, CAT, HEAT_COLORS, HEAT_LABEL,
-  type CatId, type Nasional, type ProvHype, type Meta, type RegionHype, type Topic,
+  loadNasional, loadProvHype, loadMeta, loadTrends, loadHarga, regionOf, valueOf, heatClasses, fmtTime, fmtRp, CAT, HEAT_COLORS, HEAT_LABEL,
+  type CatId, type Nasional, type ProvHype, type Meta, type RegionHype, type Topic, type Trends, type HargaData,
 } from './lib/hype';
 import { useInstallPrompt } from './lib/install';
 import ComingSoon from './components/ComingSoon';
 import CategoryBar from './components/CategoryBar';
 import TopicCard from './components/TopicCard';
 import Trending from './components/Trending';
+import Dicari from './components/Dicari';
+import TrendRow from './components/TrendRow';
 
 const MapView = lazy(() => import('./components/MapView'));
 
@@ -64,6 +66,8 @@ export default function App() {
   const [nas, setNas] = useState<Nasional | null>(null);
   const [ph, setPh] = useState<ProvHype | null>(null);
   const [meta, setMeta] = useState<Meta | null>(null);
+  const [trends, setTrends] = useState<Trends | null>(null);
+  const [harga, setHarga] = useState<HargaData | null>(null);
   const dark = useDarkMode();
   const tick = useRefreshTick();
 
@@ -76,6 +80,8 @@ export default function App() {
   useEffect(() => {
     loadNasional().then(setNas, () => setNas(null));
     loadMeta().then(setMeta, () => setMeta(null));
+    loadTrends().then(setTrends, () => setTrends(null));
+    loadHarga().then(setHarga, () => setHarga(null));
   }, [tick]);
 
   const go = useCallback((tab: Tab, kode = '') => {
@@ -139,12 +145,14 @@ export default function App() {
                 meta={meta}
                 heat={heat}
                 cat={cat}
+                trends={trends}
+                harga={harga}
               />
             )}
           </>
         )}
-        {route.tab === 'trending' && idx && <Trending key="t" idx={idx} onPlace={select} mode="trending" />}
-        {route.tab === 'dicari' && idx && <Trending key="d" idx={idx} onPlace={select} mode="dicari" />}
+        {route.tab === 'trending' && idx && <Trending idx={idx} onPlace={select} mode="trending" trends={trends} />}
+        {route.tab === 'dicari' && idx && <Dicari idx={idx} onPlace={select} />}
         {route.tab === 'ikuti' && <ComingSoon kind="ikuti" />}
       </main>
       <nav className="bottom-nav" aria-label="Navigasi utama">
@@ -263,7 +271,7 @@ function Breadcrumb({ idx, kode, onPick }: { idx: WilayahIndex; kode: string; on
 const shortName = (n: string) => n.replace(/^Kabupaten\s+/, 'Kab. ');
 
 function DetailSheet({
-  idx, kode, onPick, nas, ph, meta, heat, cat,
+  idx, kode, onPick, nas, ph, meta, heat, cat, trends, harga,
 }: {
   idx: WilayahIndex;
   kode: string;
@@ -273,6 +281,8 @@ function DetailSheet({
   meta: Meta | null;
   heat: Map<string, number>;
   cat: CatId | null;
+  trends: Trends | null;
+  harga: HargaData | null;
 }) {
   const [expanded, setExpanded] = useState(false);
   const w = kode ? idx.byKode.get(kode) : undefined;
@@ -411,6 +421,8 @@ function DetailSheet({
           </div>
         )}
 
+        <ProvSignals idx={idx} kode={kode} trends={trends} harga={harga} />
+
         {hotKids.length > 0 && (
           <>
             <h3>{kidLabel} paling rame</h3>
@@ -465,3 +477,47 @@ function DetailSheet({
   );
 }
 
+
+/** Pencarian Google & harga pangan tingkat provinsi (atau nasional) untuk panel peta. */
+function ProvSignals({ idx, kode, trends, harga }: { idx: WilayahIndex; kode: string; trends: Trends | null; harga: HargaData | null }) {
+  const prov = kode ? provOf(kode) : '';
+  const name = prov ? idx.byKode.get(prov)?.nama ?? '' : 'Indonesia';
+  const tl = ((prov ? trends?.prov[prov] : trends?.nasional) ?? []).slice(0, 5);
+  const rows = ((prov ? harga?.prov[prov] : harga?.nasional) ?? []).filter((r) => (r.w ?? r.d ?? 0) > 0).slice(0, 4);
+  const lvlNote = kode && levelOf(kode) > 1 ? ' (tingkat provinsi)' : '';
+  if (!tl.length && !rows.length) return null;
+  return (
+    <>
+      {tl.length > 0 && (
+        <>
+          <h3>
+            Dicari di Google · {name}
+            {lvlNote}
+          </h3>
+          <ol className="trend-list compact">
+            {tl.map((t) => (
+              <TrendRow key={t.q} trend={t} />
+            ))}
+          </ol>
+        </>
+      )}
+      {rows.length > 0 && (
+        <>
+          <h3>
+            Harga naik · {name}
+            {lvlNote}
+          </h3>
+          <ul className="chips static">
+            {rows.map((r) => (
+              <li key={r.n}>
+                <span>
+                  {r.n} {fmtRp(r.p)} <b className="delta up">▲{(r.w ?? r.d)!.toLocaleString('id-ID')}%</b>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
+}

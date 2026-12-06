@@ -8,6 +8,8 @@ import { Gazetteer } from './gazetteer.mjs';
 import { categorize, CATEGORY_LABELS } from './categorize.mjs';
 import { clusterTopics, scoreRegions, regionsOf, wibDate, DAY, HOUR } from './hype.mjs';
 import { norm, hash } from './text.mjs';
+import { collectTrends, trendsOutput } from './trends.mjs';
+import { collectHarga, hargaOutput } from './harga.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const STATE = process.env.STATE_DIR ?? join(ROOT, 'state');
@@ -68,6 +70,8 @@ async function main() {
 
   const stats = { fetched: 0, fresh: 0, located: 0, unlocated: 0, dup: 0, feedsOk: 0, feedsFail: [], gnOk: 0, gnFail: 0 };
   const fresh = [];
+  let trendsState = null;
+  let hargaState = null;
 
   const ingest = (feed, items) => {
     for (const raw of items) {
@@ -96,7 +100,7 @@ async function main() {
       fresh.push({
         id,
         t: title,
-        d: desc.slice(0, 220),
+        d: desc.slice(0, 320),
         u: raw.link,
         s: source,
         f: feed.id,
@@ -160,8 +164,26 @@ async function main() {
       }
       state.gn.cursor = (state.gn.cursor + stats.gnOk + stats.gnFail) % kabList.length;
     })();
-    await Promise.all([fetchFeeds, fetchGn]);
+    // Google Trends & harga pangan jalan bersamaan dengan feed berita.
+    const fetchTrends = collectTrends(await readJson(join(STATE, 'trends.json'), { byGeo: {} }), now, console.log).then((r) => {
+      trendsState = r.state;
+      stats.trendsOk = r.ok;
+      stats.trendsFail = r.fail;
+    });
+    const fetchHarga = collectHarga(await readJson(join(STATE, 'harga.json'), {}), now, console.log)
+      .then((r) => {
+        hargaState = r.state;
+        stats.harga = r.skipped ? 'skip (<6 jam)' : `${r.ok}/${r.total}`;
+      })
+      .catch((e) => {
+        stats.harga = 'gagal: ' + (e.message ?? e);
+      });
+    await Promise.all([fetchFeeds, fetchGn, fetchTrends, fetchHarga]);
   }
+  trendsState ??= await readJson(join(STATE, 'trends.json'), { byGeo: {} });
+  hargaState ??= await readJson(join(STATE, 'harga.json'), {});
+  await writeJson(join(STATE, 'trends.json'), trendsState);
+  await writeJson(join(STATE, 'harga.json'), hargaState);
 
   // Simpan item baru per tanggal WIB
   for (const it of fresh) {
@@ -209,6 +231,9 @@ async function main() {
 
   await rm(join(OUT, 'p'), { recursive: true, force: true });
   await mkdir(join(OUT, 'p'), { recursive: true });
+  await writeJson(join(OUT, 'trends.json'), trendsOutput(trendsState, now));
+  const hargaOut = hargaOutput(hargaState);
+  if (hargaOut) await writeJson(join(OUT, 'harga.json'), hargaOut);
 
   const provCodes = [...new Set(wil.filter((r) => !r[0].includes('.')).map((r) => r[0]))];
   const topicById = new Map(topics.map((t) => [t.id, t]));
@@ -265,6 +290,7 @@ async function main() {
       `tersimpan ${all.length}, 24 jam ${located24}, topik ${topics.length}, wilayah bersinyal ${regions.size}, hari baseline ${days} | ${meta.run.ms} ms`,
   );
   if (stats.feedsFail.length) console.log('feed gagal:', stats.feedsFail.join(', '));
+  console.log(`trends ok ${stats.trendsOk ?? '-'} gagal ${stats.trendsFail ?? '-'} | harga ${stats.harga ?? '-'}`);
   void HOUR;
 }
 

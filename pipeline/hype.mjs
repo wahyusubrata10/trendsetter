@@ -79,6 +79,7 @@ export function clusterTopics(items, now) {
       for (const it of its) for (const l of it.loc) locCount[l] = (locCount[l] ?? 0) + 1;
       const locs = Object.entries(locCount).sort((a, b) => b[1] - a[1] || levelOf(b[0]) - levelOf(a[0])).map(([k]) => k);
       const sources = new Set(its.map((it) => it.s));
+      const lead = leadOf([rep, ...its.filter((x) => x !== rep)]);
       const n24 = its.filter((it) => it.ts >= now - DAY).length;
       topics.push({
         id: hash(rep.id + rep.t),
@@ -92,11 +93,54 @@ export function clusterTopics(items, now) {
         first: Math.min(...its.map((it) => it.ts)),
         last: Math.max(...its.map((it) => it.ts)),
         heat: heat(n24, its.length, sources.size, Math.max(...its.map((it) => it.ts)), now),
+        sum: lead?.text ?? null,
+        sumSrc: lead?.src ?? null,
         items: its.slice(0, 6).map((it) => ({ t: it.t, u: it.u, s: it.s, ts: it.ts })),
       });
     }
   }
   return topics.sort((a, b) => b.heat - a.heat);
+}
+
+// ---------- ringkasan ekstraktif ("kenapa rame") ----------
+
+/** Buang kop media di awal lead: "TRIBUNJABAR.ID, BANDUNG -", "Jakarta (ANTARA) -", "BANDUNG, KOMPAS.com -". */
+export function cleanLead(s) {
+  let t = String(s ?? '').trim();
+  t = t.replace(/^[A-Z][A-Z0-9]*(?:\.[A-Z]{2,4})+(?:\s*,\s*[A-Z][A-Za-z .'-]{1,30})?\s*[-–—:]\s*/, '');
+  t = t.replace(/^[A-Z][A-Za-z .'-]{1,30}\s*\((?:ANTARA|Antara)[^)]*\)\s*[-–—:]\s*/, '');
+  t = t.replace(/^[A-Z][A-Z .'-]{2,30},\s*[A-Za-z]+(?:\.[A-Za-z]{2,4})+\s*[-–—:]\s*/, '');
+  t = t.replace(/^(?:detik|Liputan6|Kompas|Tribun)[A-Za-z.]*\s*[-–—:]\s*/i, '');
+  t = t.replace(/\s*(Baca juga|BACA JUGA|Simak|Lihat juga)[:\s].*$/, '');
+  return t.replace(/\s+/g, ' ').trim();
+}
+
+/** Ambil maksimal 2 kalimat, ≤ 300 karakter. */
+export function twoSentences(s, max = 300) {
+  // Batas kalimat = tanda baca + spasi + huruf kapital/kutip (angka "16.30" & singkatan "Rp." tidak terpotong).
+  const parts = s.split(/(?<=[.!?])\s+(?=["“A-Z])|(?<=[.!?])(?=["“][A-Z])/);
+  let out = '';
+  for (const p of parts.slice(0, 2)) {
+    if (out && /^["“]/.test(p)) break; // kalimat kedua berupa kutipan → cukup satu kalimat
+    const next = out ? `${out} ${p}` : p;
+    if (next.length > max) break;
+    out = next;
+  }
+  if (!out) out = s.slice(0, max).replace(/\s+\S*$/, '');
+  out = out.trim().replace(/\s*(\.{3}|…)$/, '…');
+  return /[.!?…"”]$/.test(out) ? out : out + '…';
+}
+
+/** Lead terbaik: dari berita wakil, kalau kurang informatif pakai lead terpanjang di topik. */
+export function leadOf(its) {
+  const cands = its
+    .map((it) => ({ text: cleanLead(it.d), src: it.s, t: it.t }))
+    .filter((c) => c.text.length >= 50 && c.text.toLowerCase() !== c.t.toLowerCase());
+  if (!cands.length) return null;
+  // Lead yang dibuka dengan kutipan kurang menjelaskan → dipakai hanya kalau tidak ada pilihan lain.
+  const good = (c) => c.text.length >= 80 && !/^["“']/.test(c.text);
+  const pick = good(cands[0]) ? cands[0] : cands.find(good) ?? cands.sort((a, b) => b.text.length - a.text.length)[0];
+  return { text: twoSentences(pick.text), src: pick.src };
 }
 
 /** Panas topik: jumlah berita 24 jam, dibobot keragaman media & kesegaran. */

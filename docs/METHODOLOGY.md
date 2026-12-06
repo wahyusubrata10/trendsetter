@@ -48,6 +48,20 @@ skor   = z × min(1, media / 3)
 Peringkat **relatif antar-wilayah yang sedang tampil** (provinsi vs provinsi, kab vs kab di provinsi itu, kec vs kec di kab itu), dibagi 5 kelas (sepi → paling rame). Wilayah tanpa berita = tidak berwarna.
 Selama data pembanding < 7 hari (fase kalibrasi), skor praktis setara "paling banyak diberitakan"; aplikasi menampilkan catatan ini.
 
+## 5b. Ringkasan topik (ekstraktif)
+Kandidat = ringkasan RSS tiap berita di topik, kop media dibuang ("TRIBUNJABAR.ID, BANDUNG -", "Jakarta (ANTARA) -").
+Dipilih lead berita wakil bila ≥ 80 karakter dan tidak diawali kutipan; kalau tidak, lead lain yang memenuhi, atau yang terpanjang.
+Dipotong maksimal 2 kalimat / 300 karakter; batas kalimat = tanda baca + spasi + huruf kapital (jam "16.30" aman). Sumber kutipan ditampilkan.
+
+## 5c. Google Trends
+"Sedang tren" per provinsi, digabung dengan histori 3 hari (kueri sama → traffic maksimum, waktu pertama tercatat).
+Kategori = aturan kategori berita atas kueri + judul berita terkait. Label **belanja** bila kueri memuat kata barang/belanja
+(harga, beli, promo, hp, motor, emas, tiket, gas, beras, …) atau berita terkaitnya membahas harga/jual-beli.
+
+## 5d. Harga pangan
+Harga konsumen rata-rata provinsi (Bapanas), perubahan vs kemarin dan vs ±7 hari lalu (bila histori ada).
+**Naik tajam** = naik ≥ 3% dari kemarin atau ≥ 8% dalam 7 hari.
+
 ## 6. Batas yang disadari
 - Wilayah yang sedang giliran Google News mendapat lebih banyak berita sesaat; dalam 24 jam semua kab/kota kebagian 3–4 kali dan baseline 14 hari menormalkan sisanya.
 - Berita jarang menyebut kecamatan → banyak kecamatan "belum ada sinyal". Itu jujur, bukan bug.

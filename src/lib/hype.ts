@@ -44,6 +44,29 @@ export interface Topic {
   first: number;
   last: number;
   items: TopicItem[];
+  sum?: string | null; // ringkasan ekstraktif (lead berita)
+  sumSrc?: string | null;
+}
+
+export interface Trend {
+  q: string;
+  traffic: number;
+  ts: number;
+  first?: number;
+  cat: CatId;
+  shop: boolean;
+  news: { t: string; u: string; s: string }[];
+}
+export interface Trends { updated: number; nasional: Trend[]; prov: Record<string, Trend[]>; papuaNote?: string }
+
+export interface Harga { n: string; p: number; sat: string; d: number | null; w: number | null }
+export interface HargaData {
+  date: string;
+  weekRef: string | null;
+  updated: number;
+  nasional: Harga[];
+  prov: Record<string, Harga[]>;
+  naik: Record<string, string[]>;
 }
 
 export interface Meta {
@@ -83,6 +106,11 @@ function get<T>(path: string): Promise<T> {
 export const loadMeta = () => get<Meta | null>('hype/meta.json');
 export const loadNasional = () => get<Nasional | null>('hype/nasional.json');
 export const loadProvHype = (prov: string) => get<ProvHype | null>(`hype/p/${prov}.json`);
+export const loadTrends = () => get<Trends | null>('hype/trends.json');
+export const loadHarga = () => get<HargaData | null>('hype/harga.json');
+
+export const fmtTraffic = (n: number) => (n >= 1e6 ? `${Math.round(n / 1e6)}jt+` : n >= 1000 ? `${Math.round(n / 1000)}rb+` : `${n}+`);
+export const fmtRp = (n: number) => 'Rp' + Math.round(n).toLocaleString('id-ID');
 
 /** Data hype untuk satu kode (prov/kab/kec). */
 export function regionOf(kode: string, nas: Nasional | null, ph: ProvHype | null): RegionHype | null {

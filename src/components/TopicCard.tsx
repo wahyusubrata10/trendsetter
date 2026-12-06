@@ -40,6 +40,7 @@ export default function TopicCard({
             {timeAgo(topic.last)}
           </span>
           <strong>{topic.label}</strong>
+          {topic.sum && <span className={open ? 'sum' : 'sum clamp'}>{topic.sum}</span>}
         </span>
       </button>
       {loc && (
@@ -50,7 +51,10 @@ export default function TopicCard({
       )}
       {open && (
         <ul className="topic-items">
-          <li className="why">Kenapa rame: {topic.n} berita dari {topic.src} media dalam 48 jam terakhir. Cek sumbernya:</li>
+          <li className="why">
+            {topic.sum && topic.sumSrc ? `Ringkasan dikutip dari ${topic.sumSrc}. ` : ''}
+            Diberitakan {topic.n}× oleh {topic.src} media dalam 48 jam terakhir. Cek sumbernya:
+          </li>
           {topic.items.map((it) => (
             <li key={it.u}>
               <a href={it.u} target="_blank" rel="noopener noreferrer">

@@ -41,7 +41,7 @@ export const CATEGORIES = {
   },
   olahraga: {
     label: 'Olahraga',
-    kw: 'sepak bola, sepakbola, liga 1, super league, persib, persebaya, arema, persija, psm, psis, pss, bali united, madura united, timnas, pertandingan, skor, gol, pemain, pelatih, turnamen, atlet, porprov, pon, bulu tangkis, badminton, voli, futsal, basket, marathon, maraton, half marathon, motogp, medali, stadion, prediksi skor, mma',
+    kw: 'vs, klasemen, fc, laliga, la liga, premier league, liga inggris, liga champions, serie a, bundesliga, k league, j league, a league, man city, man united, real madrid, barcelona, jadwal live, live streaming, sepak bola, sepakbola, liga 1, super league, persib, persebaya, arema, persija, psm, psis, pss, bali united, madura united, timnas, pertandingan, skor, gol, pemain, pelatih, turnamen, atlet, porprov, pon, bulu tangkis, badminton, voli, futsal, basket, marathon, maraton, half marathon, motogp, medali, stadion, prediksi skor, mma',
   },
   viral: {
     label: 'Viral & Sosial',

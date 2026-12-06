@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { loadNasional, loadMeta, fmtTime, type CatId, type Nasional, type Meta } from '../lib/hype';
+import { loadNasional, loadMeta, fmtTime, fmtTraffic, type CatId, type Nasional, type Meta, type Trends } from '../lib/hype';
 import type { WilayahIndex } from '../lib/wilayah';
 import CategoryBar from './CategoryBar';
 import TopicCard from './TopicCard';
@@ -8,10 +8,12 @@ export default function Trending({
   idx,
   onPlace,
   mode,
+  trends,
 }: {
   idx: WilayahIndex;
   onPlace: (kode: string) => void;
   mode: 'trending' | 'dicari';
+  trends?: Trends | null;
 }) {
   const [nas, setNas] = useState<Nasional | null | undefined>(undefined);
   const [meta, setMeta] = useState<Meta | null>(null);
@@ -45,6 +47,16 @@ export default function Trending({
           Masih mengumpulkan data pembanding ({meta.days}/14 hari). Sementara ini “rame” = paling banyak diberitakan; deteksi
           lonjakan makin akurat setelah 7–14 hari.
         </p>
+      )}
+      {mode === 'trending' && trends && trends.nasional.length > 0 && (
+        <div className="gstrip">
+          <small>Dicari di Google:</small>
+          {trends.nasional.slice(0, 8).map((t) => (
+            <span key={t.q} className="gchip">
+              {t.q} <em>{fmtTraffic(t.traffic)}</em>
+            </span>
+          ))}
+        </div>
       )}
       <CategoryBar
         value={cat}
