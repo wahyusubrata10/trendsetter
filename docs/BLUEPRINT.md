@@ -21,7 +21,7 @@ Tidak ada scraping Facebook/marketplace (melanggar ToS, berisiko blokir & UU PDP
 ## Arsitektur (Rp0)
 
 ```
-GitHub Actions (cron tiap jam, Phase 2+)
+GitHub Actions (cron tiap 30 menit)
   └─ ambil RSS → deteksi lokasi & kategori → hitung skor hype → JSON
 GitHub Pages
   └─ PWA (Vite + React + TS + MapLibre) + data JSON statis
@@ -38,7 +38,7 @@ GitHub Pages
 |---|---|---|
 | 0 | Diskusi, keputusan, blueprint | ✅ 2026-12-06 |
 | 1 | Repo, PWA live di Pages, peta drill-down prov → kab/kota → kec, pencarian wilayah | ✅ 2026-12-06 |
-| 2 | Lapisan B: ingest RSS daerah tiap jam, gazetteer, kategori, skor hype, peta berwarna, tab Trending | ⏳ |
+| 2 | Lapisan B: ingest RSS daerah tiap 30 menit, gazetteer, kategori, skor hype, peta berwarna, tab Trending | ✅ 2026-12-06 |
 | 3 | Lapisan A + tab Lagi Dicari + ringkasan "kenapa rame" + link sumber | ⏳ |
 | V2 | Ikuti wilayah/keyword + push notif, Catatan Lapangan, Mode UMKM | ⏳ |
 | V3 | Riwayat/timeline, ekspor, sumber marketplace bila ada jalur resmi | ⏳ |

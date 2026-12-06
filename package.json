@@ -11,9 +11,11 @@
     "test": "vitest run",
     "data:fetch": "node scripts/fetch-wilayah.mjs",
     "data:build": "node scripts/build-wilayah.mjs",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "pipeline": "node pipeline/run.mjs"
   },
   "dependencies": {
+    "fast-xml-parser": "^5.12.1",
     "maplibre-gl": "^6.21.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

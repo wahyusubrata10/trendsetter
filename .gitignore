@@ -6,3 +6,5 @@ data-raw/
 .DS_Store
 .vscode/
 *.tsbuildinfo
+state/
+public/data/hype/

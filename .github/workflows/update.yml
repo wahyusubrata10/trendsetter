@@ -1,0 +1,73 @@
+name: Update data & deploy
+
+# Tiap 30 menit: ambil berita daerah → hitung hype → simpan histori (branch `data`) → build → deploy Pages.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # push branch data
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Ambil histori (branch data)
+        run: |
+          if git fetch --depth=1 origin data:data 2>/dev/null; then
+            git worktree add state data
+          else
+            mkdir -p state
+            echo "branch data belum ada, mulai dari nol"
+          fi
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Pipeline berita
+        env:
+          STATE_DIR: state
+          GN_PER_RUN: '40'
+        run: npm run pipeline
+
+      - name: Simpan histori (satu commit, ditimpa)
+        working-directory: state
+        run: |
+          [ -e .git ] || git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan "snap-${GITHUB_RUN_ID}"
+          git add -A
+          git commit -q -m "data $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:data
+
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

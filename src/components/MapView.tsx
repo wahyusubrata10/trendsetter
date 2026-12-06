@@ -7,13 +7,41 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 setWorkerUrl(workerUrl);
 import { loadProv, loadKab, loadKec, featureOf, bboxOf, EMPTY_FC, INDONESIA_BBOX, type Bbox } from '../lib/geo';
 import { levelOf, provOf, parentOf, type WilayahIndex } from '../lib/wilayah';
+import { HEAT_COLORS } from '../lib/hype';
 
 interface Props {
   idx: WilayahIndex;
   selected: string; // '' = Indonesia
   onSelect: (kode: string) => void;
   dark: boolean;
+  heat: Map<string, number>; // kode → kelas panas 0..5
 }
+
+const SOURCE_BY_LEVEL = ['', 'prov', 'kab', 'kec'] as const;
+
+/** Pasang kelas panas sebagai feature-state; dipanggil setiap data/kelas berubah. */
+function applyHeat(m: MLMap, heat: Map<string, number>) {
+  for (const s of ['prov', 'kab', 'kec']) {
+    try {
+      m.removeFeatureState({ source: s });
+    } catch {
+      /* sumber belum siap */
+    }
+  }
+  for (const [kode, cls] of heat) {
+    if (!cls) continue;
+    const source = SOURCE_BY_LEVEL[levelOf(kode)];
+    try {
+      m.setFeatureState({ source, id: kode }, { heat: cls });
+    } catch {
+      /* fitur belum dimuat */
+    }
+  }
+}
+
+const heatExpr = ['coalesce', ['feature-state', 'heat'], 0];
+const FILL_COLOR = ['match', heatExpr, 1, HEAT_COLORS[1], 2, HEAT_COLORS[2], 3, HEAT_COLORS[3], 4, HEAT_COLORS[4], 5, HEAT_COLORS[5], '#ff5a36'];
+const FILL_OPACITY = ['case', ['>', heatExpr, 0], 0.62, 0.05];
 
 const STYLE_URL = (dark: boolean) => `https://tiles.openfreemap.org/styles/${dark ? 'dark' : 'positron'}`;
 const FALLBACK_STYLE: StyleSpecification = {
@@ -51,7 +79,9 @@ function openOf(selected: string): { prov: string; kab: string } {
   return { prov: provOf(selected), kab: parentOf(selected) };
 }
 
-export default function MapView({ idx, selected, onSelect, dark }: Props) {
+export default function MapView({ idx, selected, onSelect, dark, heat }: Props) {
+  const heatRef = useRef(heat);
+  heatRef.current = heat;
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -99,7 +129,7 @@ export default function MapView({ idx, selected, onSelect, dark }: Props) {
             id: `${id}-fill`,
             type: 'fill',
             source: id,
-            paint: { 'fill-color': C.accent, 'fill-opacity': 0.06 },
+            paint: { 'fill-color': FILL_COLOR as never, 'fill-opacity': FILL_OPACITY as never },
           });
           m.addLayer({
             id: `${id}-line`,
@@ -139,7 +169,8 @@ export default function MapView({ idx, selected, onSelect, dark }: Props) {
         }
 
         try {
-          (m.getSource('prov') as GeoJSONSource).setData((await loadProv()) as never);
+          await (m.getSource('prov') as GeoJSONSource).setData((await loadProv()) as never);
+          applyHeat(m, heatRef.current);
         } catch (e) {
           setError(String(e));
         }
@@ -182,13 +213,18 @@ export default function MapView({ idx, selected, onSelect, dark }: Props) {
           kab ? loadKec(prov) : Promise.resolve(EMPTY_FC),
         ]);
         if (stale) return;
-        (m.getSource('kab') as GeoJSONSource).setData(kabFc as never);
-        (m.getSource('kec') as GeoJSONSource).setData(kecFc as never);
+        await Promise.all([
+          (m.getSource('kab') as GeoJSONSource).setData(kabFc as never),
+          (m.getSource('kec') as GeoJSONSource).setData(kecFc as never),
+        ]);
+        if (stale) return;
+        applyHeat(m, heatRef.current);
 
         const vis = (layer: string, on: boolean) => m.setLayoutProperty(layer, 'visibility', on ? 'visible' : 'none');
         // Provinsi: selalu tampil; provinsi yang dibuka tidak bisa diisi (supaya tap kena kab di dalamnya).
         m.setFilter('prov-fill', prov ? ['!=', ['get', 'kode'], prov] : null);
-        m.setPaintProperty('prov-fill', 'fill-opacity', prov ? 0.02 : 0.06);
+        // Saat sebuah provinsi dibuka, provinsi lain dibuat pudar.
+        m.setPaintProperty('prov-fill', 'fill-opacity', (prov ? ['case', ['>', heatExpr, 0], 0.18, 0.02] : FILL_OPACITY) as never);
         for (const l of ['kab-fill', 'kab-line', 'kab-sel']) vis(l, !!prov);
         m.setFilter('kab-fill', kab ? ['!=', ['get', 'kode'], kab] : null);
         for (const l of ['kec-fill', 'kec-line', 'kec-sel']) vis(l, !!kab);
@@ -230,6 +266,12 @@ export default function MapView({ idx, selected, onSelect, dark }: Props) {
       stale = true;
     };
   }, [selected, ready, idx]);
+
+  // Kelas panas berubah (data baru / filter kategori) → perbarui warna.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (ready && m) applyHeat(m, heat);
+  }, [heat, ready]);
 
   return (
     <div className="map-wrap">

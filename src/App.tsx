@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
-import { loadIndex, lineage, parentOf, levelLabel, search, fmtNum, type Wilayah, type WilayahIndex } from './lib/wilayah';
+import { loadIndex, lineage, parentOf, provOf, levelOf, levelLabel, search, fmtNum, type Wilayah, type WilayahIndex } from './lib/wilayah';
+import {
+  loadNasional, loadProvHype, loadMeta, regionOf, valueOf, heatClasses, fmtTime, CAT, HEAT_COLORS, HEAT_LABEL,
+  type CatId, type Nasional, type ProvHype, type Meta, type RegionHype, type Topic,
+} from './lib/hype';
 import { useInstallPrompt } from './lib/install';
 import ComingSoon from './components/ComingSoon';
+import CategoryBar from './components/CategoryBar';
+import TopicCard from './components/TopicCard';
+import Trending from './components/Trending';
 
 const MapView = lazy(() => import('./components/MapView'));
 
@@ -32,11 +39,33 @@ function useDarkMode() {
   return dark;
 }
 
+/** Muat ulang data saat aplikasi dibuka lagi setelah >10 menit. */
+function useRefreshTick() {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let last = Date.now();
+    const on = () => {
+      if (document.visibilityState === 'visible' && Date.now() - last > 10 * 60_000) {
+        last = Date.now();
+        setTick((t) => t + 1);
+      }
+    };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
+  return tick;
+}
+
 export default function App() {
   const [route, setRoute] = useState(parseHash);
   const [idx, setIdx] = useState<WilayahIndex | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [cat, setCat] = useState<CatId | null>(null);
+  const [nas, setNas] = useState<Nasional | null>(null);
+  const [ph, setPh] = useState<ProvHype | null>(null);
+  const [meta, setMeta] = useState<Meta | null>(null);
   const dark = useDarkMode();
+  const tick = useRefreshTick();
 
   useEffect(() => {
     loadIndex().then(setIdx, (e) => setLoadErr(String(e)));
@@ -44,6 +73,10 @@ export default function App() {
     addEventListener('hashchange', on);
     return () => removeEventListener('hashchange', on);
   }, []);
+  useEffect(() => {
+    loadNasional().then(setNas, () => setNas(null));
+    loadMeta().then(setMeta, () => setMeta(null));
+  }, [tick]);
 
   const go = useCallback((tab: Tab, kode = '') => {
     const h = tab === 'peta' ? `#/peta${kode ? '/' + kode : ''}` : `#/${tab}`;
@@ -52,6 +85,34 @@ export default function App() {
   const select = useCallback((kode: string) => go('peta', kode), [go]);
 
   const selected = idx && route.kode && idx.byKode.has(route.kode) ? route.kode : '';
+  const openProv = selected ? provOf(selected) : '';
+  const openKab = selected && levelOf(selected) >= 2 ? selected.split('.').slice(0, 2).join('.') : '';
+
+  useEffect(() => {
+    if (!openProv) return setPh(null);
+    let ok = true;
+    loadProvHype(openProv).then(
+      (d) => ok && setPh(d),
+      () => ok && setPh(null),
+    );
+    return () => {
+      ok = false;
+    };
+  }, [openProv, tick]);
+
+  // Kelas panas per kelompok wilayah yang sedang tampil (peringkat relatif antar-saudara).
+  const heat = useMemo(() => {
+    const out = new Map<string, number>();
+    if (!idx) return out;
+    const group = (codes: string[], get: (k: string) => RegionHype | null | undefined) => {
+      for (const [k, v] of heatClasses(new Map(codes.map((k) => [k, valueOf(get(k), cat)])))) out.set(k, v);
+    };
+    group((idx.children.get('') ?? []).map((w) => w.kode), (k) => nas?.prov[k]);
+    const phOk = openProv ? ph : null;
+    if (openProv && phOk) group((idx.children.get(openProv) ?? []).map((w) => w.kode), (k) => phOk.kab[k]);
+    if (openKab && phOk) group((idx.children.get(openKab) ?? []).map((w) => w.kode), (k) => phOk.kec[k]);
+    return out;
+  }, [idx, nas, ph, cat, openProv, openKab]);
 
   return (
     <div className="app">
@@ -61,16 +122,29 @@ export default function App() {
           <>
             {idx && (
               <Suspense fallback={<div className="map-overlay">Memuat peta…</div>}>
-                <MapView idx={idx} selected={selected} onSelect={select} dark={dark} />
+                <MapView idx={idx} selected={selected} onSelect={select} dark={dark} heat={heat} />
               </Suspense>
             )}
             {loadErr && <div className="map-error">{loadErr}</div>}
             {idx && <Breadcrumb idx={idx} kode={selected} onPick={select} />}
-            {idx && <DetailSheet key={selected} idx={idx} kode={selected} onPick={select} />}
+            <CategoryBar value={cat} onChange={setCat} className="on-map" />
+            {idx && (
+              <DetailSheet
+                key={selected}
+                idx={idx}
+                kode={selected}
+                onPick={select}
+                nas={nas}
+                ph={ph && openProv ? ph : null}
+                meta={meta}
+                heat={heat}
+                cat={cat}
+              />
+            )}
           </>
         )}
-        {route.tab === 'trending' && <ComingSoon kind="trending" />}
-        {route.tab === 'dicari' && <ComingSoon kind="dicari" />}
+        {route.tab === 'trending' && idx && <Trending key="t" idx={idx} onPlace={select} mode="trending" />}
+        {route.tab === 'dicari' && idx && <Trending key="d" idx={idx} onPlace={select} mode="dicari" />}
         {route.tab === 'ikuti' && <ComingSoon kind="ikuti" />}
       </main>
       <nav className="bottom-nav" aria-label="Navigasi utama">
@@ -186,53 +260,173 @@ function Breadcrumb({ idx, kode, onPick }: { idx: WilayahIndex; kode: string; on
   );
 }
 
-function DetailSheet({ idx, kode, onPick }: { idx: WilayahIndex; kode: string; onPick: (k: string) => void }) {
+const shortName = (n: string) => n.replace(/^Kabupaten\s+/, 'Kab. ');
+
+function DetailSheet({
+  idx, kode, onPick, nas, ph, meta, heat, cat,
+}: {
+  idx: WilayahIndex;
+  kode: string;
+  onPick: (k: string) => void;
+  nas: Nasional | null;
+  ph: ProvHype | null;
+  meta: Meta | null;
+  heat: Map<string, number>;
+  cat: CatId | null;
+}) {
   const [expanded, setExpanded] = useState(false);
   const w = kode ? idx.byKode.get(kode) : undefined;
   const kids = idx.children.get(kode) ?? [];
   const kidLabel = !w ? 'provinsi' : w.level === 1 ? 'kabupaten/kota' : 'kecamatan';
   const parent = w && w.level > 1 ? idx.byKode.get(parentOf(w.kode)) : undefined;
+  const region = regionOf(kode, nas, ph);
+  const cls = kode ? heat.get(kode) ?? 0 : 0;
+
+  // Topik untuk wilayah ini (Indonesia = topik nasional).
+  const topics: Topic[] = useMemo(() => {
+    let list: Topic[];
+    if (!kode) list = nas?.topics ?? [];
+    else {
+      const ids = region?.t ?? [];
+      const pool = { ...Object.fromEntries((nas?.topics ?? []).map((t) => [t.id, t])), ...(ph?.topics ?? {}) };
+      list = ids.map((id) => pool[id]).filter(Boolean);
+    }
+    if (cat) list = list.filter((t) => t.cats.includes(cat));
+    return list.slice(0, 8);
+  }, [kode, region, nas, ph, cat]);
+
+  // Anak wilayah terpanas
+  const hotKids = useMemo(
+    () =>
+      kids
+        .map((k) => ({ w: k, cls: heat.get(k.kode) ?? 0, r: regionOf(k.kode, nas, ph) }))
+        .filter((x) => x.cls > 0)
+        .sort((a, b) => b.cls - a.cls || (valueOf(b.r, cat) ?? 0) - (valueOf(a.r, cat) ?? 0))
+        .slice(0, 5),
+    [kids, heat, nas, ph, cat],
+  );
+
+  const catBreakdown = region
+    ? Object.entries(region.c)
+        .filter(([, v]) => v && v[0] > 0)
+        .sort((a, b) => b[1]![0] - a[1]![0])
+        .slice(0, 6)
+    : [];
+  const n24 = !kode ? meta?.items24 : region?.n;
+  const lonjakan = region && meta && !meta.calibrating && region.e > 0 ? region.n / region.e : null;
+
+  const pill = !kode ? (
+    meta ? <span className="pill muted">Update {fmtTime(meta.updated)}</span> : <span className="pill muted">Memuat data…</span>
+  ) : cls > 0 ? (
+    <span className="pill heat" style={{ background: HEAT_COLORS[cls], color: cls >= 4 ? '#fff' : '#3a2200' }}>
+      {HEAT_LABEL[cls]}
+    </span>
+  ) : (
+    <span className="pill muted">Belum ada sinyal</span>
+  );
 
   return (
     <section className={`sheet ${expanded ? 'expanded' : ''}`} aria-label="Detail wilayah">
       <button className="sheet-handle" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
         <span className="grip" aria-hidden="true" />
         <span className="sheet-title">
-          <small>{w ? levelLabel(w) : 'Negara'}</small>
+          <small>
+            {w ? levelLabel(w) : 'Negara'}
+            {cat ? ` · ${CAT[cat].short}` : ''}
+          </small>
           <strong>{w ? w.nama : 'Indonesia'}</strong>
         </span>
-        <span className="pill muted">Belum ada sinyal</span>
+        {pill}
       </button>
 
       <div className="sheet-body">
         <div className="stats">
+          {n24 != null && (
+            <div>
+              <b>{fmtNum(n24)}</b>
+              <span>berita 24 jam</span>
+            </div>
+          )}
+          {region && (
+            <div>
+              <b>{fmtNum(region.m)}</b>
+              <span>media</span>
+            </div>
+          )}
+          {lonjakan != null && (
+            <div>
+              <b>×{lonjakan.toFixed(1)}</b>
+              <span>dari biasanya</span>
+            </div>
+          )}
           {(w?.penduduk ?? (!w ? 284973643 : null)) != null && (
             <div>
               <b>{fmtNum(w?.penduduk ?? 284973643)}</b>
               <span>penduduk</span>
             </div>
           )}
-          {kids.length > 0 && (
-            <div>
-              <b>{fmtNum(kids.length)}</b>
-              <span>{kidLabel}</span>
-            </div>
-          )}
-          {!w && (
-            <div>
-              <b>{fmtNum(idx.all.filter((x) => x.level === 3).length)}</b>
-              <span>kecamatan</span>
-            </div>
-          )}
         </div>
 
-        <div className="empty-signal">
-          <b>Belum ada topik yang terpantau di sini.</b>
-          <p>
-            Pengumpulan berita daerah dimulai di Phase 2 (update tiap jam). Nanti di sini muncul topik terhangat per kategori, skor
-            hype, dan “kenapa rame” beserta link sumbernya.
+        {meta?.calibrating && (
+          <p className="note">
+            Data pembanding baru {meta.days}/14 hari — warna = paling banyak diberitakan dibanding wilayah sekitarnya.
           </p>
+        )}
+
+        <div className="legend" aria-label="Legenda warna">
+          {HEAT_COLORS.slice(1).map((c, i) => (
+            <span key={c} style={{ background: c }} title={HEAT_LABEL[i + 1]} />
+          ))}
+          <small>sepi → paling rame (relatif)</small>
         </div>
+
+        {catBreakdown.length > 0 && (
+          <ul className="chips static cats">
+            {catBreakdown.map(([c, v]) => (
+              <li key={c}>
+                <span>
+                  <span className="cat-dot" style={{ background: CAT[c as CatId]?.color }} />
+                  {CAT[c as CatId]?.short ?? c} {v![0]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <h3>{kode ? `Lagi rame di ${w?.nama}` : 'Paling rame se-Indonesia'}</h3>
+        {topics.length > 0 ? (
+          <div className="topic-list">
+            {topics.map((t) => (
+              <TopicCard key={t.id} topic={t} idx={idx} onPlace={onPick} />
+            ))}
+          </div>
+        ) : (
+          <div className="empty-signal">
+            <b>{nas ? 'Belum ada topik terdeteksi di sini dalam 48 jam terakhir.' : 'Data hype belum tersedia.'}</b>
+            <p>
+              {w?.level === 3
+                ? 'Berita jarang menyebut nama kecamatan. Cek kab/kota induknya untuk gambaran lebih luas.'
+                : 'Data diperbarui tiap 30 menit dari portal berita daerah.'}
+            </p>
+          </div>
+        )}
+
+        {hotKids.length > 0 && (
+          <>
+            <h3>{kidLabel} paling rame</h3>
+            <ol className="hot-list">
+              {hotKids.map(({ w: k, cls: c, r }) => (
+                <li key={k.kode}>
+                  <button onClick={() => onPick(k.kode)}>
+                    <span className="swatch" style={{ background: HEAT_COLORS[c] }} />
+                    <span className="name">{shortName(k.nama)}</span>
+                    <span className="count">{r ? `${cat ? r.c[cat]?.[0] ?? 0 : r.n} berita` : ''}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
 
         {parent && (
           <button className="link-btn" onClick={() => onPick(parent.kode)}>
@@ -248,19 +442,26 @@ function DetailSheet({ idx, kode, onPick }: { idx: WilayahIndex; kode: string; o
         {kids.length > 0 && (
           <>
             <h3>
-              {kids.length} {kidLabel}
+              Semua {kids.length} {kidLabel}
             </h3>
             <ul className="chips">
               {kids.map((k) => (
                 <li key={k.kode}>
-                  <button onClick={() => onPick(k.kode)}>{k.nama.replace(/^Kabupaten\s+/, 'Kab. ')}</button>
+                  <button onClick={() => onPick(k.kode)}>
+                    {(heat.get(k.kode) ?? 0) > 0 && <span className="swatch" style={{ background: HEAT_COLORS[heat.get(k.kode)!] }} />}
+                    {shortName(k.nama)}
+                  </button>
                 </li>
               ))}
             </ul>
           </>
         )}
-        <p className="source">Kode & batas wilayah: Kepmendagri 300.2.2-2430/2025 (cahyadsn, MIT).</p>
+        <p className="source">
+          Sumber: {meta ? `${meta.run.feedsOk}/${meta.run.feeds} feed berita daerah + Google News` : 'portal berita daerah'}. Lokasi & kategori
+          dideteksi otomatis dari judul/ringkasan, bisa keliru — selalu cek link sumber. Batas wilayah: Kepmendagri 2025 (cahyadsn, MIT).
+        </p>
       </div>
     </section>
   );
 }
+

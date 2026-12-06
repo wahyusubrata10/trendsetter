@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 2 — 2026-12-06
+- Pipeline berita (`pipeline/`): 87 feed RSS daerah/nasional + Google News bergiliran per kab/kota, tiap 30 menit lewat GitHub Actions.
+- Deteksi lokasi sampai kecamatan (kamus Kepmendagri 2025 + aturan penanda, nama ganda, nama rawan, prior feed).
+- 13 kategori berbasis frasa kunci; pengelompokan topik; skor hype wilayah (lonjakan vs baseline 14 hari, dibobot keragaman media).
+- Histori 15 hari di branch `data` (ditimpa, repo tidak membengkak); aturan baru otomatis diterapkan ulang ke histori.
+- Peta berwarna (5 kelas relatif), filter kategori, panel wilayah: berita 24 jam, media, lonjakan, kategori, topik + link sumber, sub-wilayah paling rame.
+- Tab Trending (topik nasional per kategori) dan Lagi Dicari (kategori Barang Dicari/Ekonomi/Kuliner).
+- Tes baru: deteksi lokasi (11 kasus berita nyata), kategori (12), topik & skor (4). Total 39 tes.
+
 ## Phase 1 — 2026-12-06
 - Kerangka PWA: Vite 8 + React 19 + TypeScript 7 + MapLibre 6 + vite-plugin-pwa 2.
 - Data wilayah Kepmendagri 2025: 38 prov, 514 kab/kota, 7.285 kec (semua punya batas peta), dipecah per provinsi.
